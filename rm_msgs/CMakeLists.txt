@@ -54,7 +54,6 @@ add_message_files(
         VideoPacket.msg
         SuperPowerCanCommand.msg
         SuperPowerCanData.msg
-        PowerModelFit.msg
 )
 
 add_service_files(
