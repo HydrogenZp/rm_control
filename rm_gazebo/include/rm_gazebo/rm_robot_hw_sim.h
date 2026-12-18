@@ -41,14 +41,28 @@
 #include <hardware_interface/joint_state_interface.h>
 #include <rm_common/hardware_interface/rm_imu_sensor_interface.h>
 #include <rm_common/hardware_interface/robot_state_interface.h>
+#include <rm_common/hardware_interface/hybrid_joint_interface.h>
 #include <std_srvs/Trigger.h>
 #include <rm_msgs/DebugData.h>
 
 #include <array>
+#include <deque>
 #include <list>
+#include <unordered_map>
 
 namespace rm_gazebo
 {
+struct HybridJointData
+{
+  hardware_interface::JointHandle joint_;
+  double posDes_{}, velDes_{}, kp_{}, kd_{}, ff_{};
+};
+
+struct HybridJointCommand
+{
+  ros::Time stamp_;
+  double posDes_{}, velDes_{}, kp_{}, kd_{}, ff_{};
+};
 
 struct ImuData
 {
@@ -77,6 +91,7 @@ public:
                const urdf::Model* urdf_model,
                std::vector<transmission_interface::TransmissionInfo> transmissions) override;
   void readSim(ros::Time time, ros::Duration period) override;
+  void writeSim(ros::Time time, ros::Duration period) override;
 
 private:
   void setupVelocityTruth(ros::NodeHandle& model_nh, const gazebo::physics::ModelPtr& parent_model);
@@ -94,6 +109,7 @@ private:
     return true;
   }
 
+  rm_control::HybridJointInterface hybridJointInterface_;
   rm_control::RobotStateInterface robot_state_interface_;
   hardware_interface::JointStateInterface combined_joint_state_interface_;
   hardware_interface::ImuSensorInterface imu_sensor_interface_;
@@ -108,8 +124,11 @@ private:
   ros::Publisher velocity_truth_pub_;
   rm_msgs::DebugData velocity_truth_message_;
 
+  std::list<HybridJointData> hybridJointDatas_;
+  std::unordered_map<std::string, std::deque<HybridJointCommand> > cmdBuffer_;
 
   static bool disable_imu_;
+  double delay_{};
 };
 
 }  // namespace rm_gazebo

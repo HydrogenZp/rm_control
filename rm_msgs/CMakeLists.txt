@@ -41,15 +41,13 @@ add_message_files(
         LocalHeatState.msg
         KalmanData.msg
         MovingAverageData.msg
+        MPCGimbalAimCmd.msg
         GpioData.msg
         TofRadarData.msg
         MultiDofCmd.msg
-        MPCGimbalAimCmd.msg
         TagMsg.msg
         TagMsgArray.msg
         SentryDeviate.msg
-        CustomControllerData.msg
-        VTKeyboardMouseData.msg
         VTReceiverControlData.msg
         VideoPacket.msg
         SuperPowerCanCommand.msg
@@ -66,6 +64,10 @@ add_service_files(
         EnableGyro.srv
         ExtraFrictionWheelSpeed.srv
         ShooterSpeed.srv
+        mvs_driver/ExposureStatusSwitch.srv
+        mvs_driver/GetDriverStatus.srv
+        mvs_driver/GetFrameRate.srv
+        mvs_driver/GetTimestampStatus.srv
 )
 
 add_message_files(
@@ -120,15 +122,19 @@ add_message_files(
         RadarWirelessEnemyRobotBuff.msg
         RadarWirelessEnemyRobotHp.msg
         RadarWirelessEnemyRobotPos.msg
-        CustomClientCmdData.msg
-        RobotCustomData.msg
-        RobotCustomData2.msg
         VisualizeStateData.msg
         PowerManagementSampleAndStatusData.msg
         PowerManagementInitializationExceptionData.msg
         PowerManagementProcessStackOverflowData.msg
         PowerManagementSystemExceptionData.msg
         PowerManagementUnknownExceptionData.msg
+)
+
+add_message_files(
+        DIRECTORY msg/vt
+        FILES
+        CustomTerminalCmdData.msg
+        RobotToCustomTerminalData.msg
 )
 
 add_action_files(

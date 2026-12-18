@@ -51,6 +51,18 @@ bool RmRobotHWSim::initSim(const std::string& robot_namespace, ros::NodeHandle m
   if (!ret)
     return false;
 
+  // Joint interface
+  registerInterface(&hybridJointInterface_);
+  std::vector<std::string> names = ej_interface_.getNames();
+  for (const auto& name : names)
+  {
+    hybridJointDatas_.push_back(HybridJointData{ .joint_ = ej_interface_.getHandle(name) });
+    HybridJointData& back = hybridJointDatas_.back();
+    hybridJointInterface_.registerHandle(
+        rm_control::HybridJointHandle(back.joint_, &back.posDes_, &back.velDes_, &back.kp_, &back.kd_, &back.ff_));
+    cmdBuffer_.insert(std::make_pair(name.c_str(), std::deque<HybridJointCommand>()));
+  }
+
   hardware_interface::JointStateInterface* default_joint_state_interface =
       get<hardware_interface::JointStateInterface>();
   if (default_joint_state_interface == nullptr)
@@ -117,8 +129,46 @@ void RmRobotHWSim::readSim(ros::Time time, ros::Duration period)
   for (auto& cmd : joint_velocity_command_)
     cmd = 0;
 
+  for (auto& joint : hybridJointDatas_)
+  {
+    joint.posDes_ = joint.joint_.getPosition();
+    joint.velDes_ = joint.joint_.getVelocity();
+    joint.kp_ = 0.;
+    joint.kd_ = 0.;
+    joint.ff_ = 0.;
+  }
   publishVelocityTruth(time, period);
 }
+
+void RmRobotHWSim::writeSim(ros::Time time, ros::Duration period)
+{
+  for (auto joint : hybridJointDatas_)
+  {
+    auto& buffer = cmdBuffer_.find(joint.joint_.getName())->second;
+    if (time == ros::Time(period.toSec()))
+    {  // Simulation reset
+      buffer.clear();
+    }
+
+    while (!buffer.empty() && buffer.back().stamp_ + ros::Duration(delay_) < time)
+    {
+      buffer.pop_back();
+    }
+    buffer.push_front(HybridJointCommand{ .stamp_ = time,
+                                          .posDes_ = joint.posDes_,
+                                          .velDes_ = joint.velDes_,
+                                          .kp_ = joint.kp_,
+                                          .kd_ = joint.kd_,
+                                          .ff_ = joint.ff_ });
+
+    const auto& cmd = buffer.back();
+    if (joint.joint_.getCommand() == 0.0f)
+      joint.joint_.setCommand(cmd.kp_ * (cmd.posDes_ - joint.joint_.getPosition()) +
+                              cmd.kd_ * (cmd.velDes_ - joint.joint_.getVelocity()) + cmd.ff_);
+  }
+  DefaultRobotHWSim::writeSim(time, period);
+}
+
 void RmRobotHWSim::setupVelocityTruth(ros::NodeHandle& model_nh,
                                       const gazebo::physics::ModelPtr& parent_model)
 {
